@@ -64,4 +64,53 @@ document.head.append(
   Object.assign(el('link'), { rel: 'manifest', href: 'manifest.json' }),
   Object.assign(el('link'), { rel: 'icon', href: 'icon.svg' }));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
+// ---------- Offline data ----------
+(() => {
+  const clearSaved = () => Object.keys(localStorage)
+    .filter(k => k.startsWith('off:')).forEach(k => localStorage.removeItem(k));
+  // logout ya doosra user: purana data hatao
+  if (!key || localStorage.getItem('offOwner') !== key) clearSaved();
+  if (!key) return;
+  localStorage.setItem('offOwner', key);
+
+  const bar = el('div');
+  bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99;padding:6px;text-align:center;font-size:.8rem;background:#b45309;color:#fff';
+  bar.hidden = true;
+  document.body.append(bar);
+
+  const netFetch = window.fetch;
+  window.fetch = async (u, o = {}) => {
+    if ((o.method || 'GET') !== 'GET' || !String(u).startsWith(url + '/')) return netFetch(u, o);
+    const id = 'off:' + String(u).slice(url.length);
+    const saved = () => {
+      const s = JSON.parse(localStorage.getItem(id) || 'null');
+      if (!s) return null;
+      bar.textContent = 'Offline: ' + s.at + ' ka saved data';
+      bar.hidden = false;
+      return new Response(s.body, { headers: { 'Content-Type': 'application/json' } });
+    };
+    if (!navigator.onLine) { const old = saved(); if (old) return old; }
+    try {
+      const r = await netFetch(u, o);
+      if (r.status === 404 || r.status >= 500) return saved() || r;
+      if (r.ok) {
+        const body = await r.clone().text();
+        try { localStorage.setItem(id, JSON.stringify({ body, at: new Date().toLocaleString('en-GB') })); } catch {}
+        bar.hidden = true;
+      }
+      return r;
+    } catch (err) {
+      const old = saved();
+      if (old) return old;
+      throw err;
+    }
+  };
+
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
+  ['/dashboard-overview', '/products', '/sales-list', '/suppliers', '/purchases-list',
+   '/customers', '/expenses-list', '/cash?date=' + today, '/settings']
+    .forEach(p => fetch(url + p, {
+      headers: { 'x-api-key': key, 'ngrok-skip-browser-warning': 'true' }
+    }).catch(() => {}));
+})();
 load();
