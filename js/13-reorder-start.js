@@ -113,4 +113,77 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
       headers: { 'x-api-key': key, 'ngrok-skip-browser-warning': 'true' }
     }).catch(() => {}));
 })();
+// ---------- Offline entries + auto sync ----------
+(() => {
+  const PATHS = ['/sales-create', '/purchases-create', '/expenses-manage', '/cash-manage',
+    '/customers-save', '/suppliers-save', '/products-add'];
+  const read = () => JSON.parse(localStorage.getItem('outbox') || '[]');
+  const write = q => { localStorage.setItem('outbox', JSON.stringify(q)); badge(); };
+  // sirf nayi entries; edit aur delete offline nahi
+  const canQueue = (path, b) => PATHS.includes(path) && !b.id && b.action !== 'delete';
+  const netFetch = window.fetch;
+
+  const btn = button('', showList);
+  btn.style.cssText = 'position:fixed;right:12px;bottom:90px;z-index:98;background:#b45309;color:#fff';
+  const dlg = el('dialog', null, 'mini');
+  document.body.append(btn, dlg);
+
+  function badge() {
+    const q = read(), bad = q.filter(x => x.error).length;
+    btn.hidden = !q.length;
+    btn.textContent = `⏳ ${q.length - bad} pending` + (bad ? ` | ⚠️ ${bad} failed` : '');
+  }
+  function showList() {
+    const q = read();
+    dlg.replaceChildren(el('h2', 'Offline entries'), ...q.map(x => {
+      const row = el('p', `${x.at} | ${x.path.slice(1)} | ${x.error || 'pending'} `);
+      if (x.error) row.append(button('Delete', () => {
+        if (!confirm('Ye entry mita dein? Server par save nahi hui.')) return;
+        write(read().filter(y => y.n !== x.n));
+        showList();
+      }));
+      return row;
+    }), button('Sync now', () => { dlg.close(); sync(); }), button('Band karein', () => dlg.close()));
+    if (!dlg.open) dlg.showModal();
+  }
+
+  window.fetch = async (u, o = {}) => {
+    const path = String(u).slice(url.length);
+    if (o.method !== 'POST' || !canQueue(path, JSON.parse(o.body || '{}'))) return netFetch(u, o);
+    try {
+      if (navigator.onLine) {
+        const r = await netFetch(u, o);
+        if (![404, 502, 503, 504].includes(r.status)) return r;
+      }
+    } catch (err) { console.warn(err); }
+    write([...read(), { n: crypto.randomUUID(), path, body: o.body, at: new Date().toLocaleString('en-GB') }]);
+    alert('Offline save ho gaya. Internet aane par khud sync hoga.');
+    return new Response(JSON.stringify({ ok: true, queued: true, invoice: 'OFFLINE' }),
+      { headers: { 'Content-Type': 'application/json' } });
+  };
+
+  let busy = false;
+  async function sync() {
+    if (busy || !navigator.onLine || !url || !key) return;
+    busy = true;
+    try {
+      for (const x of read().filter(x => !x.error)) {
+        const r = await netFetch(url + x.path, { method: 'POST', body: x.body,
+          headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'ngrok-skip-browser-warning': 'true' },
+          signal: AbortSignal.timeout(20000) });
+        if (!r.ok) break;
+        let out = await r.json();
+        out = out?.result ?? out;
+        write(out.ok === false
+          ? read().map(y => y.n === x.n ? { ...y, error: out.error || 'Save nahi hui' } : y)
+          : read().filter(y => y.n !== x.n));
+      }
+    } catch (err) { console.warn(err); }
+    finally { busy = false; }
+  }
+  window.addEventListener('online', sync);
+  setInterval(() => { if (read().some(x => !x.error)) sync(); }, 60000);
+  badge();
+  sync();
+})();
 load();
