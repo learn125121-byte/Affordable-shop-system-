@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Affordable Business Software</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+
+</head>
+<body>
+<aside>
+    <div class="brand">
+    <h1 class="code">Project Dracarys</h1>
+    <h1>Affordable Business Software</h1>
+  </div>
+  <nav id="nav"></nav>
+  <p class="made">A product of Depth Business Technologies</p>
+</aside>
+
+<main>
+  <header>
+    <h2 id="title"></h2>
+    <div>
+      <select id="lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="rm">Roman Urdu</option>
+        <option value="ur">اردو</option>
+      </select>
+      <button class="btn" id="refresh" data-t="refresh"></button>
+    </div>
+  </header>
+  <p id="msg" role="status"></p>
+
+  <div id="overview">
+    <div class="stats" id="stats"></div>
+    <div class="actions">
+      <button class="btn primary" data-go="sales" data-t="newSale"></button>
+      <button class="btn" data-go="purchases" data-t="newPurchase"></button>
+      <button class="btn" data-go="expenses" data-t="newExpense"></button>
+      <button class="btn" data-go="products" data-t="newProduct"></button>
+    </div>
+    <div class="cols">
+      <section class="box"><h2 data-t="recent"></h2><div id="recent"></div></section>
+      <section class="box"><h2 data-t="low"></h2><div id="low"></div></section>
+    </div>
+  </div>
+
+  <div id="settings" hidden>
+    <section class="box form">
+      <label for="url">n8n webhook base URL</label>
+      <input id="url" placeholder="http://localhost:5678/webhook">
+      <label for="key" data-t="key"></label>
+      <input id="key" type="password" autocomplete="off">
+      <button class="btn primary" id="save" data-t="save"></button>
+    </section>
+  </div>
+
+     <div id="products" hidden>
+    <section class="box">
+      <h2 data-t="newProduct"></h2>
+            <div class="actions">
+        <label class="fld"><span data-t="name"></span><input data-f="name"></label>
+        <label class="fld"><span data-t="sku"></span><input data-f="sku"></label>
+        <label class="fld"><span data-t="category"></span><input data-f="category"></label>
+        <label class="fld"><span data-t="cost"></span><input data-f="purchase_price" type="number" min="0" step="any" value="0"></label>
+        <label class="fld"><span data-t="price"></span><input data-f="selling_price" type="number" min="0" step="any" value="0"></label>
+        <label class="fld"><span data-t="stock"></span><input data-f="stock" type="number" min="0" step="any" value="0"></label>
+        <label class="fld"><span data-t="min_stock"></span><input data-f="minimum_stock" type="number" min="0" step="any" value="0"></label>
+        <button class="btn primary" id="pAdd" data-t="newProduct" style="align-self:end"></button>
+      </div>
+      <p id="pAddMsg" role="status"></p>
+    </section>
+    <section class="box">
+      <div class="actions">
+        <input id="pSearch" type="search">
+        <b id="pValue"></b>
+      </div>
+      <div id="pList"></div>
+    </section>
+  </div>
+
+  <div id="soon" hidden><section class="box empty" data-t="soon"></section></div>
+</main>
+
+<script src="js/01-core.js"></script>
+<script src="js/02-products.js"></script>
+<script src="js/03-sales.js"></script>
+<script src="js/04-suppliers-purchases.js"></script>
+<script src="js/05-records-customers.js"></script>
+<script src="js/06-mobile.js"></script>
+<script src="js/07-expenses-cash-reports.js"></script>
+<script src="js/08-accounts-settings.js"></script>
+<script src="js/09-sales-return.js"></script>
+<script src="js/10-tools.js"></script>
+<script src="js/11-purchase-edit-reports.js"></script>
+<script src="js/12-theme-login.js"></script>
+<script src="js/13-reorder-start.js"></script>
+</body>
+</html>
